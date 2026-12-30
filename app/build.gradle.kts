@@ -11,15 +11,27 @@ android {
         applicationId = "com.runcompanion"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1
-        versionName = "1.0"
+        // Overridden by the release workflow (-PversionCode=…, -PversionName=…).
+        versionCode = (findProperty("versionCode") as String?)?.toInt() ?: 1
+        versionName = (findProperty("versionName") as String?) ?: "1.0"
+    }
+    signingConfigs {
+        // Set by the release workflow from repository secrets; local builds fall back to the debug key.
+        System.getenv("RC_KEYSTORE_PATH")?.let { path ->
+            create("release") {
+                storeFile = file(path)
+                storePassword = System.getenv("RC_KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("RC_KEY_ALIAS")
+                keyPassword = System.getenv("RC_KEY_PASSWORD")
+            }
+        }
     }
     buildTypes {
         release {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
         }
     }
     compileOptions {
